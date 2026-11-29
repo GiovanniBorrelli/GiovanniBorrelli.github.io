@@ -800,8 +800,8 @@
           'void main(){ vec2 d = vUv - uPoint; d.x *= uAspect; float f = exp(-dot(d, d) / uRadius); o = texture(uTarget, vUv) + uValue * f; }',
         advect: '#version 300 es\nprecision highp float;\n' +
           'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform sampler2D uSrc; uniform float uDissip;\n' +
-          'void main(){ vec2 c = vUv - texture(uVel, vUv).xy; o = uDissip * texture(uSrc, c); }',
+          'uniform sampler2D uVel; uniform sampler2D uSrc; uniform float uDissip; uniform float uSpeed;\n' +
+          'void main(){ vec2 c = vUv - uSpeed * texture(uVel, vUv).xy; o = uDissip * texture(uSrc, c); }',
         curl: '#version 300 es\nprecision highp float;\n' +
           'in vec2 vUv; out vec4 o;\n' +
           'uniform sampler2D uVel; uniform vec2 uTexel;\n' +
@@ -1019,12 +1019,14 @@
           bind(u, 'uVel', 0, vel.r);
           bind(u, 'uSrc', 1, vel.r);
           gl.uniform1f(u.uDissip, 0.99);
+          gl.uniform1f(u.uSpeed, 0.6);
         });
         vel.swap();
         run(P.advect, dye.w, function (u) {
           bind(u, 'uVel', 0, vel.r);
           bind(u, 'uSrc', 1, dye.r);
           gl.uniform1f(u.uDissip, 0.985);
+          gl.uniform1f(u.uSpeed, 0.6);
         });
         dye.swap();
         run(P.show, null, function (u) {
