@@ -138,6 +138,40 @@
       .actions{ animation-delay:.45s; }
     }
 
+    #projects{ scroll-margin-top:96px; }
+
+    /* projects carousel */
+    .carousel-ctrl{
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      margin:0 0 16px; font-family:var(--mono); font-size:.8rem; color:var(--muted);
+    }
+    .carousel-ctrl b{ color:var(--ink); font-weight:500; }
+    .car-btns{ display:flex; gap:8px; }
+    .car-btns button{
+      width:42px; height:42px; background:none; cursor:pointer;
+      border:1px solid var(--line); color:var(--ink); font:inherit; font-size:1.05rem;
+      transition:border-color .2s, background .2s;
+    }
+    .car-btns button:hover{ border-color:var(--ink); }
+    .car-btns button:disabled{ opacity:.3; cursor:default; }
+    .car-btns button:focus-visible, .track:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+    .track{
+      display:flex; gap:24px; overflow-x:auto; overflow-y:hidden;
+      scroll-snap-type:x proximity;
+      scrollbar-width:none; cursor:grab;
+      padding:24px 0 28px; margin:-24px 0 -28px;
+      overscroll-behavior-x:contain;
+    }
+    .track::-webkit-scrollbar{ display:none; }
+    .track.dragging{ cursor:grabbing; scroll-snap-type:none; user-select:none; }
+    .track > .project{
+      flex:0 0 min(560px, 84vw);
+      scroll-snap-align:start;
+      border-bottom:1px solid var(--line);
+      padding-right:8px;
+    }
+    .track > .project:last-child{ border-bottom:1px solid var(--line); }
+
     /* skills <-> projects interaction */
     .skill-btn{
       background:none; border:0; padding:4px 0; margin:0;
@@ -476,7 +510,6 @@
 
       <div class="art" aria-hidden="true">
         <canvas id="op"></canvas>
-        <span class="art-caption">move the cursor</span>
       </div>
     </div>
 
@@ -596,6 +629,14 @@
         <span>filtered by <b id="filter-name"></b> <span id="filter-count"></span></span>
         <button class="link-btn" id="filter-clear" type="button">clear</button>
       </div>
+      <div class="carousel-ctrl">
+        <span class="count"><b id="car-now">01</b> / <span id="car-total">00</span></span>
+        <div class="car-btns">
+          <button type="button" id="car-prev" aria-label="Previous project">&larr;</button>
+          <button type="button" id="car-next" aria-label="Next project">&rarr;</button>
+        </div>
+      </div>
+      <div class="track" id="track" tabindex="0" aria-label="Projects. Drag, or use the arrow keys.">
 
       <article class="project">
         <div class="yr">2026</div>
@@ -688,6 +729,7 @@
           <div class="tags"><span>R</span><span>ggplot2</span><span>EDA</span><span>Visualization</span></div>
         </div>
       </article>
+          </div>
     </section>
 
     <!-- EDUCATION & LANGUAGES -->
@@ -731,66 +773,307 @@
   </footer>
 
   <script>
-    // Op-art field: a stack of lines that bend toward the cursor, echoing the avatar.
+    // Liquid ink: a real-time fluid simulation (stable fluids, WebGL2).
+    // The cursor stirs the fluid; the ink is carried, curls with vorticity, and fades.
+    // Falls back to plain paper if WebGL2 is missing or "reduce motion" is on.
     (function () {
       var canvas = document.getElementById('op');
       if (!canvas) return;
-      var ctx = canvas.getContext('2d');
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var w = 0, h = 0;
-      var tx = 0.5, ty = 0.5, mx = 0.5, my = 0.5;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+      if (!gl || !gl.getExtension('EXT_color_buffer_float')) return;
+
+      var VEL = 128;        // velocity grid
+      var DYE = 512;        // ink grid
+      var PRESS = 20;       // pressure iterations per frame
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      var cssW = 1, cssH = 1;
+
+      var VS = '#version 300 es\n' +
+        'in vec2 aPos; out vec2 vUv;\n' +
+        'void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
+
+      var FS = {
+        splat: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uTarget; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius; uniform float uAspect;\n' +
+          'void main(){ vec2 d = vUv - uPoint; d.x *= uAspect; float f = exp(-dot(d, d) / uRadius); o = texture(uTarget, vUv) + uValue * f; }',
+        advect: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uVel; uniform sampler2D uSrc; uniform float uDissip;\n' +
+          'void main(){ vec2 c = vUv - texture(uVel, vUv).xy; o = uDissip * texture(uSrc, c); }',
+        curl: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uVel; uniform vec2 uTexel;\n' +
+          'void main(){\n' +
+          '  float L = texture(uVel, vUv - vec2(uTexel.x, 0.0)).y;\n' +
+          '  float R = texture(uVel, vUv + vec2(uTexel.x, 0.0)).y;\n' +
+          '  float B = texture(uVel, vUv - vec2(0.0, uTexel.y)).x;\n' +
+          '  float T = texture(uVel, vUv + vec2(0.0, uTexel.y)).x;\n' +
+          '  o = vec4(R - L - (T - B), 0.0, 0.0, 1.0);\n' +
+          '}',
+        vort: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uVel; uniform sampler2D uCurl; uniform vec2 uTexel; uniform float uEps; uniform float uDt;\n' +
+          'void main(){\n' +
+          '  float L = abs(texture(uCurl, vUv - vec2(uTexel.x, 0.0)).x);\n' +
+          '  float R = abs(texture(uCurl, vUv + vec2(uTexel.x, 0.0)).x);\n' +
+          '  float B = abs(texture(uCurl, vUv - vec2(0.0, uTexel.y)).x);\n' +
+          '  float T = abs(texture(uCurl, vUv + vec2(0.0, uTexel.y)).x);\n' +
+          '  float C = texture(uCurl, vUv).x;\n' +
+          '  vec2 n = vec2(R - L, T - B); n /= (length(n) + 1e-5);\n' +
+          '  vec2 f = uEps * vec2(n.y * C, -n.x * C);\n' +
+          '  o = vec4(texture(uVel, vUv).xy + f * uDt, 0.0, 1.0);\n' +
+          '}',
+        div: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uVel; uniform vec2 uTexel; uniform float uN;\n' +
+          'void main(){\n' +
+          '  float L = texture(uVel, vUv - vec2(uTexel.x, 0.0)).x;\n' +
+          '  float R = texture(uVel, vUv + vec2(uTexel.x, 0.0)).x;\n' +
+          '  float B = texture(uVel, vUv - vec2(0.0, uTexel.y)).y;\n' +
+          '  float T = texture(uVel, vUv + vec2(0.0, uTexel.y)).y;\n' +
+          '  o = vec4(0.5 * uN * ((R - L) + (T - B)), 0.0, 0.0, 1.0);\n' +
+          '}',
+        press: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uPress; uniform sampler2D uDiv; uniform vec2 uTexel;\n' +
+          'void main(){\n' +
+          '  float L = texture(uPress, vUv - vec2(uTexel.x, 0.0)).x;\n' +
+          '  float R = texture(uPress, vUv + vec2(uTexel.x, 0.0)).x;\n' +
+          '  float B = texture(uPress, vUv - vec2(0.0, uTexel.y)).x;\n' +
+          '  float T = texture(uPress, vUv + vec2(0.0, uTexel.y)).x;\n' +
+          '  float d = texture(uDiv, vUv).x;\n' +
+          '  o = vec4((L + R + B + T - d) * 0.25, 0.0, 0.0, 1.0);\n' +
+          '}',
+        grad: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uVel; uniform sampler2D uPress; uniform vec2 uTexel; uniform float uN;\n' +
+          'void main(){\n' +
+          '  float L = texture(uPress, vUv - vec2(uTexel.x, 0.0)).x;\n' +
+          '  float R = texture(uPress, vUv + vec2(uTexel.x, 0.0)).x;\n' +
+          '  float B = texture(uPress, vUv - vec2(0.0, uTexel.y)).x;\n' +
+          '  float T = texture(uPress, vUv + vec2(0.0, uTexel.y)).x;\n' +
+          '  vec2 v = texture(uVel, vUv).xy - 0.5 / uN * vec2(R - L, T - B);\n' +
+          '  float sp = length(v); if (sp > 0.03) v *= 0.03 / sp;\n' +
+          '  o = vec4(v, 0.0, 1.0);\n' +
+          '}',
+        show: '#version 300 es\nprecision highp float;\n' +
+          'in vec2 vUv; out vec4 o;\n' +
+          'uniform sampler2D uDye; uniform vec3 uInk; uniform vec3 uPaper;\n' +
+          'void main(){ float a = texture(uDye, vUv).a; float k = smoothstep(0.02, 0.6, a); o = vec4(mix(uPaper, uInk, k), 1.0); }'
+      };
+
+      function compile(type, src) {
+        var s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      }
+      function program(fsSrc) {
+        var vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+        var pr = gl.createProgram();
+        gl.attachShader(pr, vs); gl.attachShader(pr, fs);
+        gl.bindAttribLocation(pr, 0, 'aPos');
+        gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+        var u = {}, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
+        for (var i = 0; i < n; i++) {
+          var info = gl.getActiveUniform(pr, i);
+          u[info.name] = gl.getUniformLocation(pr, info.name);
+        }
+        return { p: pr, u: u };
+      }
+
+      var P = {};
+      for (var key in FS) { P[key] = program(FS[key]); if (!P[key]) return; }
+
+      var quad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      function target(n) {
+        var tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, n, n, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        var fb = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.viewport(0, 0, n, n);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        return { tex: tex, fb: fb, n: n };
+      }
+      function pair(n) {
+        var a = target(n), b = target(n);
+        return { r: a, w: b, swap: function () { var t = this.r; this.r = this.w; this.w = t; } };
+      }
+
+      var vel = pair(VEL), press = pair(VEL), dye = pair(DYE);
+      var curl = target(VEL), div = target(VEL);
+
+      // Draw one pass into dst (null = the canvas), with a setup callback for uniforms and textures.
+      function run(prog, dst, setup) {
+        gl.useProgram(prog.p);
+        if (setup) setup(prog.u);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
+        var n = dst ? dst.n : 0;
+        gl.viewport(0, 0, dst ? n : canvas.width, dst ? n : canvas.height);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      function bind(u, name, unit, t) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t.tex);
+        gl.uniform1i(u[name], unit);
+      }
+
+      var colors = { ink: [0.07, 0.07, 0.07], paper: [0.95, 0.94, 0.92] };
+      function hex(v) {
+        var m = /^#([0-9a-f]{6})$/i.exec((v || '').trim());
+        if (!m) return null;
+        var n = parseInt(m[1], 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+      function readColors() {
+        var cs = getComputedStyle(document.documentElement);
+        colors.ink = hex(cs.getPropertyValue('--ink')) || colors.ink;
+        colors.paper = hex(cs.getPropertyValue('--paper')) || colors.paper;
+      }
+      readColors();
+      document.addEventListener('themechange', readColors);
 
       function resize() {
         var r = canvas.getBoundingClientRect();
-        w = r.width; h = r.height;
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
       }
 
-      function draw(t) {
-        ctx.clearRect(0, 0, w, h);
-        mx += (tx - mx) * 0.05;
-        my += (ty - my) * 0.05;
-        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#111111';
-        ctx.lineWidth = 1.1;
-        var N = 44;
-        for (var i = 0; i < N; i++) {
-          var y0 = (i + 0.5) * (h / N);
-          ctx.beginPath();
-          for (var x = 0; x <= w; x += 4) {
-            var dx = x / w - mx;
-            var dy = y0 / h - my;
-            var near = Math.exp(-(dx * dx + dy * dy) * 16);
-            var wave = Math.sin(x * 0.012 + i * 0.22 + t * 0.0004) * 6;
-            var bend = near * 46 * (i % 2 ? 1 : -1);
-            var y = y0 + wave + bend;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+      var pending = null, lastP = null;
+      function splat(x, y, dx, dy, dyeAmount) {
+        var aspect = cssW / cssH;
+        run(P.splat, vel.w, function (u) {
+          bind(u, 'uTarget', 0, vel.r);
+          gl.uniform2f(u.uPoint, x, y);
+          gl.uniform4f(u.uValue, dx, dy, 0, 0);
+          gl.uniform1f(u.uRadius, 0.0012);
+          gl.uniform1f(u.uAspect, aspect);
+        });
+        vel.swap();
+        run(P.splat, dye.w, function (u) {
+          bind(u, 'uTarget', 0, dye.r);
+          gl.uniform2f(u.uPoint, x, y);
+          gl.uniform4f(u.uValue, 0, 0, 0, dyeAmount);
+          gl.uniform1f(u.uRadius, 0.00045);
+          gl.uniform1f(u.uAspect, aspect);
+        });
+        dye.swap();
+      }
+
+      function step() {
+        var tv = 1 / VEL;
+        if (pending) {
+          splat(pending.x, pending.y, pending.dx * 0.9, pending.dy * 0.9, 0.12);
+          pending = null;
         }
+        run(P.curl, curl, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          gl.uniform2f(u.uTexel, tv, tv);
+        });
+        run(P.vort, vel.w, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          bind(u, 'uCurl', 1, curl);
+          gl.uniform2f(u.uTexel, tv, tv);
+          gl.uniform1f(u.uEps, 0.15);
+          gl.uniform1f(u.uDt, 1.0);
+        });
+        vel.swap();
+        run(P.div, div, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          gl.uniform2f(u.uTexel, tv, tv);
+          gl.uniform1f(u.uN, VEL);
+        });
+        for (var i = 0; i < PRESS; i++) {
+          run(P.press, press.w, function (u) {
+            bind(u, 'uPress', 0, press.r);
+            bind(u, 'uDiv', 1, div);
+            gl.uniform2f(u.uTexel, tv, tv);
+          });
+          press.swap();
+        }
+        run(P.grad, vel.w, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          bind(u, 'uPress', 1, press.r);
+          gl.uniform2f(u.uTexel, tv, tv);
+          gl.uniform1f(u.uN, VEL);
+        });
+        vel.swap();
+        run(P.advect, vel.w, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          bind(u, 'uSrc', 1, vel.r);
+          gl.uniform1f(u.uDissip, 0.99);
+        });
+        vel.swap();
+        run(P.advect, dye.w, function (u) {
+          bind(u, 'uVel', 0, vel.r);
+          bind(u, 'uSrc', 1, dye.r);
+          gl.uniform1f(u.uDissip, 0.985);
+        });
+        dye.swap();
+        run(P.show, null, function (u) {
+          bind(u, 'uDye', 0, dye.r);
+          gl.uniform3fv(u.uInk, colors.ink);
+          gl.uniform3fv(u.uPaper, colors.paper);
+        });
       }
 
-      function loop(t) {
-        draw(t);
-        requestAnimationFrame(loop);
-      }
-
-      resize();
-      window.addEventListener('resize', resize);
-      document.addEventListener('themechange', function () { if (reduce) draw(0); });
-
-      if (reduce) {
-        draw(0);
-        return;
-      }
-      window.addEventListener('pointermove', function (e) {
+      // Pointer: convert to uv space (y up) and record the motion for the next frame.
+      function uvOf(e) {
         var r = canvas.getBoundingClientRect();
-        tx = (e.clientX - r.left) / r.width;
-        ty = (e.clientY - r.top) / r.height;
+        return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height };
+      }
+      var host = canvas.parentElement;
+      host.addEventListener('pointermove', function (e) {
+        var p = uvOf(e);
+        if (lastP) pending = { x: p.x, y: p.y, dx: p.x - lastP.x, dy: p.y - lastP.y };
+        else pending = { x: p.x, y: p.y, dx: 0, dy: 0 };
+        lastP = p;
       });
-      requestAnimationFrame(loop);
+      host.addEventListener('pointerleave', function () { lastP = null; });
+
+      // Run only while visible and the tab is active.
+      var running = false, inView = true;
+      function frame() {
+        if (!running) return;
+        step();
+        requestAnimationFrame(frame);
+      }
+      function refresh() {
+        var should = inView && !document.hidden;
+        if (should && !running) { running = true; requestAnimationFrame(frame); }
+        if (!should) running = false;
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { inView = es[0].isIntersecting; refresh(); }).observe(canvas);
+      }
+      document.addEventListener('visibilitychange', refresh);
+      window.addEventListener('resize', resize);
+      resize();
+
+      // A few drops of ink on load, so the field is alive before the first move.
+      for (var s = 0; s < 5; s++) {
+        pending = { x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.6,
+                    dx: (Math.random() - 0.5) * 0.02, dy: (Math.random() - 0.5) * 0.02 };
+        step();
+      }
+      refresh();
     })();
   </script>
   <script>
@@ -844,6 +1127,31 @@
       var clearBtn = document.getElementById('filter-clear');
       var active = null;
 
+      // Scroll the page (and, for a card, its track) so the target is centred.
+      // With Lenis active, scroll through Lenis, otherwise native scrolling can be overridden mid-flight.
+      function goTo(el, centre) {
+        if (centre) {
+          var track = el.parentElement;
+          if (track && track.classList.contains('track')) {
+            var tr = track.getBoundingClientRect();
+            var er = el.getBoundingClientRect();
+            track.scrollTo({
+              left: track.scrollLeft + (er.left - tr.left) - (track.clientWidth - er.width) / 2,
+              behavior: 'smooth'
+            });
+          }
+        }
+        var rect = el.getBoundingClientRect();
+        var y = rect.top + window.scrollY;
+        if (centre) y -= (window.innerHeight - rect.height) / 2;
+        y = Math.max(0, y);
+        if (window.__lenis) {
+          window.__lenis.scrollTo(y, { duration: 1.1 });
+        } else {
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }
+
       // Text of a card, with a separator between blocks and tags so words never fuse together.
       function textOf(article) {
         return Array.prototype.map.call(
@@ -893,7 +1201,11 @@
           setFilter(next);
           // Jump to the first project that uses this skill; otherwise to the projects heading.
           var first = next ? projects.filter(function (a) { return mentions(a, next); })[0] : null;
-          (first || document.getElementById('projects')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (first) {
+            goTo(first, true);
+          } else {
+            goTo(document.getElementById('projects'), false);
+          }
         });
         li.textContent = '';
         li.appendChild(btn);
@@ -932,6 +1244,96 @@
       }
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.min.js"></script>
+  <script>
+    // Smooth scroll (Lenis), skipped when the visitor prefers reduced motion.
+    (function () {
+      if (!window.Lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var lenis = new Lenis({ duration: 1.1, smoothWheel: true, anchors: true });
+      window.__lenis = lenis;
+      function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+      requestAnimationFrame(raf);
+    })();
+
+    // Projects carousel: arrows, keyboard, drag, and a counter.
+    (function () {
+      var track = document.getElementById('track');
+      if (!track) return;
+      var prev = document.getElementById('car-prev');
+      var next = document.getElementById('car-next');
+      var nowEl = document.getElementById('car-now');
+      var totalEl = document.getElementById('car-total');
+      var cards = Array.prototype.slice.call(track.children);
+      // Stops = the positions the strip can actually reach (the last one shows the final cards).
+      function stops() {
+        var s = step() || 1;
+        return Math.min(7, Math.ceil(maxScroll() / s - 0.01) + 1); // never more than 07
+      }
+      function paint() { totalEl.textContent = String(stops()).padStart(2, '0'); }
+      paint();
+      window.addEventListener('resize', paint);
+
+      function step() {
+        if (cards.length < 2) return cards[0] ? cards[0].offsetWidth : 0;
+        return cards[1].offsetLeft - cards[0].offsetLeft;
+      }
+      function maxScroll() {
+        return track.scrollWidth - track.clientWidth;
+      }
+      function atEnd() {
+        return track.scrollLeft >= maxScroll() - 4;
+      }
+      function indexNow() {
+        var last = stops() - 1;
+        if (atEnd()) return last;
+        var s = step() || 1;
+        return Math.max(0, Math.min(last, Math.round(track.scrollLeft / s)));
+      }
+      function go(i) {
+        var last = stops() - 1;
+        var idx = Math.max(0, Math.min(last, i));
+        var left = idx === last ? maxScroll() : Math.min(idx * step(), maxScroll());
+        track.scrollTo({ left: left, behavior: 'smooth' });
+      }
+      function update() {
+        nowEl.textContent = String(indexNow() + 1).padStart(2, '0');
+        prev.disabled = track.scrollLeft <= 4;
+        next.disabled = atEnd();
+      }
+
+      prev.addEventListener('click', function () { go(indexNow() - 1); });
+      next.addEventListener('click', function () { go(indexNow() + 1); });
+      track.addEventListener('scroll', update, { passive: true });
+      track.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(indexNow() + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(indexNow() - 1); }
+      });
+
+      // Mouse drag (touch already scrolls natively).
+      var dragging = false, moved = false, startX = 0, startLeft = 0;
+      track.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        dragging = true; moved = false;
+        startX = e.clientX; startLeft = track.scrollLeft;
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - startX;
+        if (!moved && Math.abs(dx) > 4) { moved = true; track.classList.add('dragging'); }
+        if (moved) track.scrollLeft = startLeft - dx;
+      });
+      window.addEventListener('pointerup', function () {
+        if (!dragging) return;
+        dragging = false;
+        if (moved) {
+          track.classList.remove('dragging');
+          go(indexNow()); // settle on the nearest card
+        }
+      });
+
+      update();
     })();
   </script>
 </body>
