@@ -1070,9 +1070,10 @@
       resize();
 
       // A few drops of ink on load, so the field is alive before the first move.
+      // They get their own, stronger ink amount (pointer trails use a lighter one).
       for (var s = 0; s < 5; s++) {
-        pending = { x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.6,
-                    dx: (Math.random() - 0.5) * 0.02, dy: (Math.random() - 0.5) * 0.02 };
+        splat(0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6,
+              (Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.02, 0.9);
         step();
       }
       refresh();
@@ -1129,28 +1130,41 @@
       var clearBtn = document.getElementById('filter-clear');
       var active = null;
 
-      // Scroll the page (and, for a card, its track) so the target is centred.
-      // With Lenis active, scroll through Lenis, otherwise native scrolling can be overridden mid-flight.
+      // Skill clicks: one soft ease-in-out move on both axes, same duration.
+      var SKILL_SCROLL_MS = 1600;
+      function easeInOut(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+      function animateTo(from, to, ms, apply, done) {
+        var t0 = null;
+        function tick(now) {
+          if (t0 === null) t0 = now;
+          var k = Math.min(1, (now - t0) / ms);
+          apply(from + (to - from) * easeInOut(k));
+          if (k < 1) requestAnimationFrame(tick);
+          else if (done) done();
+        }
+        requestAnimationFrame(tick);
+      }
       function goTo(el, centre) {
-        if (centre) {
-          var track = el.parentElement;
-          if (track && track.classList.contains('track')) {
-            var tr = track.getBoundingClientRect();
-            var er = el.getBoundingClientRect();
-            track.scrollTo({
-              left: track.scrollLeft + (er.left - tr.left) - (track.clientWidth - er.width) / 2,
-              behavior: 'smooth'
-            });
-          }
+        var track = centre ? el.parentElement : null;
+        if (track && track.classList.contains('track')) {
+          var tr = track.getBoundingClientRect();
+          var er = el.getBoundingClientRect();
+          var left = track.scrollLeft + (er.left - tr.left);
+          left = Math.max(0, Math.min(left, track.scrollWidth - track.clientWidth));
+          track.style.scrollSnapType = 'none';
+          animateTo(track.scrollLeft, left, SKILL_SCROLL_MS, function (v) { track.scrollLeft = v; },
+            function () { track.style.scrollSnapType = ''; });
         }
         var rect = el.getBoundingClientRect();
         var y = rect.top + window.scrollY;
         if (centre) y -= (window.innerHeight - rect.height) / 2;
         y = Math.max(0, y);
         if (window.__lenis) {
-          window.__lenis.scrollTo(y, { duration: 1.1 });
+          window.__lenis.scrollTo(y, { duration: SKILL_SCROLL_MS / 1000 });
         } else {
-          window.scrollTo({ top: y, behavior: 'smooth' });
+          animateTo(window.scrollY, y, SKILL_SCROLL_MS, function (v) {
+            window.scrollTo({ left: 0, top: v, behavior: 'instant' });
+          });
         }
       }
 
