@@ -958,13 +958,13 @@
       counter.className='score-counter';
       counter.dataset.tier=String(score>=1000?3:score>=500?2:score>=100?1:0);
       canvas.parentElement.append(counter);
-      // Endless mode: off by default, and the button only appears after 1000 points.
+      // Endless mode: off by default, and the button only appears after 800 points.
       let endless=false;
       const endlessBtn=document.createElement('button');
       endlessBtn.type='button';endlessBtn.className='endless-btn';
       endlessBtn.setAttribute('aria-pressed','false');
       endlessBtn.textContent='Endless: off';
-      endlessBtn.hidden=score<1000;
+      endlessBtn.hidden=score<800;
       endlessBtn.addEventListener('click',()=>{
         endless=!endless;
         endlessBtn.setAttribute('aria-pressed',String(endless));
@@ -1049,7 +1049,7 @@
         counter.textContent=String(score);
         counter.setAttribute('aria-label',score+' points');
         counter.hidden=false;
-        if(score>=1000&&endlessBtn.hidden){
+        if(score>=800&&endlessBtn.hidden){
           endlessBtn.hidden=false;
           endlessBtn.dataset.isNew='1';
           setTimeout(()=>{delete endlessBtn.dataset.isNew;},5000);
