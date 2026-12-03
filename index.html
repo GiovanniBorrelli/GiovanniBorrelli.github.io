@@ -310,6 +310,12 @@
     .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#ff6a24;}
     .endless-btn[hidden]{display:none;}
     .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+    .pro-medal{position:absolute;right:18px;bottom:18px;z-index:1;pointer-events:none;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#fff1b8,#f5b642 45%,#b8741a);color:#3a2305;font:800 .9rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;border:3px double #fff1b8;box-shadow:0 0 24px #ffc74acc,0 6px 18px #0009;transform:rotate(-6deg);}
+    .pro-medal[hidden]{display:none;}
+    @media (prefers-reduced-motion: no-preference){
+      @keyframes medalIn{0%{transform:scale(.2) rotate(-40deg);opacity:0}70%{transform:scale(1.12) rotate(-4deg);opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+      .pro-medal:not([hidden]){animation:medalIn .8s cubic-bezier(.2,.9,.3,1.2) both;}
+    }
     .ocean-hint{ position:absolute; bottom:18px; left:20px; pointer-events:none; color:#fff; font: .65rem var(--mono); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 1px 8px #000; opacity:.8; }
     .art:focus-within{ outline:2px solid var(--accent); outline-offset:5px; }
     .art-caption{
@@ -923,7 +929,7 @@
       pausePanel.append(resumeButton);oceanHost.append(pausePanel);
       resumeButton.addEventListener('click',()=>{
         const replacement=canvas.cloneNode(false);
-        pausePanel.remove();counter.remove();endlessBtn.remove();
+        pausePanel.remove();counter.remove();endlessBtn.remove();proMedal.remove();
         oceanHost.classList.remove('is-paused');
         oceanHost.prepend(replacement);
         initOcean(score);
@@ -965,6 +971,13 @@
         endlessBtn.textContent='Endless: '+(endless?'on':'off');
       });
       canvas.parentElement.append(endlessBtn);
+      // Pro Medal: awarded once per page session when the combo reaches x60.
+      let proAwarded=false;
+      const proMedal=document.createElement('div');
+      proMedal.className='pro-medal';proMedal.hidden=true;
+      proMedal.setAttribute('role','status');
+      proMedal.textContent='Pro Medal';
+      canvas.parentElement.append(proMedal);
       // Game timers use real time when reduced motion is on, because the animation clock stops then.
       function gameTime(){return motion.matches?performance.now()/1000:elapsed;}
       // Multiplier of the live streak (1 once the streak has timed out).
@@ -1021,6 +1034,7 @@
         streakUntil=now+COMBO_WINDOW;
         const mult=Math.min(endless?100:COMBO_MAX,streakCount);
         streakMult=mult;
+        if(!proAwarded&&mult>=60){proAwarded=true;proMedal.hidden=false;}
         const fixed=COMBO_BONUS[streakCount]||0;
         const base=b.giant?3:1;
         const points=base*mult+fixed;
@@ -1206,6 +1220,7 @@
           oceanHost.classList.add('is-paused');
           counter.style.visibility='hidden';
           endlessBtn.style.visibility='hidden';
+          proMedal.style.visibility='hidden';
           // Remove both live surfaces from Chrome's compositor and release backbuffers.
           parkedCanvases.append(canvas,overlay);
           canvas.width=canvas.height=1;
