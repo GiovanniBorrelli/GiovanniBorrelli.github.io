@@ -294,8 +294,8 @@
     @media (prefers-reduced-motion: no-preference){
       @keyframes scoreShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
       @keyframes scorePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-      .score-counter[data-tier="2"]{animation:scoreShine 2.4s linear infinite;}
-      .score-counter[data-tier="3"]{animation:scoreShine 1.6s linear infinite,scorePulse 1.2s ease-in-out infinite;}
+      .score-counter[data-tier="2"]{animation:scoreShine 3s ease-in-out infinite alternate;}
+      .score-counter[data-tier="3"]{animation:scoreShine 2.2s ease-in-out infinite alternate,scorePulse 1.2s ease-in-out infinite;}
     }
     .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:#17120e88;border:2px solid #ffc491;color:#ffe2b8;font:600 .85rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;cursor:pointer;box-shadow:0 4px 18px #0008;transition:background-color .35s ease,color .35s ease,border-color .35s ease;}
     .endless-btn:hover{background:#ff6a2466;border-color:#fff1b8;}
