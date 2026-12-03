@@ -303,7 +303,7 @@
     .endless-btn[hidden]{display:none;}
     .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
     @media (prefers-reduced-motion: no-preference){
-      @keyframes endlessPulse{0%,100%{box-shadow:0 0 0 0 #ff6a2400}50%{box-shadow:0 0 0 12px #ff6a24aa}}
+      @keyframes endlessPulse{0%,100%{box-shadow:0 4px 18px #0008,0 0 0 0 #ff6a2400}50%{box-shadow:0 4px 18px #0008,0 0 0 12px #ff6a24aa}}
       .endless-btn[data-is-new]{animation:endlessPulse 1s ease-in-out 0s 5;}
     }
     .pro-medal{position:absolute;right:18px;bottom:18px;z-index:1;pointer-events:none;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#fff1b8,#f5b642 45%,#b8741a);color:#3a2305;font:800 .9rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;border:3px double #fff1b8;box-shadow:0 0 24px #ffc74acc,0 6px 18px #0009;transform:rotate(-6deg);}
