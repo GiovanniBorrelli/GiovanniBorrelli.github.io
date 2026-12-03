@@ -1034,7 +1034,7 @@
         streakUntil=now+COMBO_WINDOW;
         const mult=Math.min(endless?100:COMBO_MAX,streakCount);
         streakMult=mult;
-        if(!proAwarded&&mult>=60){proAwarded=true;proMedal.hidden=false;}
+        if(!proAwarded&&mult>=50){proAwarded=true;proMedal.hidden=false;}
         const fixed=COMBO_BONUS[streakCount]||0;
         const base=b.giant?3:1;
         const points=base*mult+fixed;
