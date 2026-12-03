@@ -820,7 +820,7 @@
 
   <script>
     // Directional ocean swells, surface normals and Fresnel reflections.
-    (function initOcean(savedScore=0) {
+    (function initOcean(savedScore=0, savedPro=false) {
       const canvas = document.getElementById('op');
       const gl = canvas.getContext('webgl', {alpha:false, antialias:false});
       if (!gl) return;
@@ -932,7 +932,7 @@
         pausePanel.remove();counter.remove();endlessBtn.remove();proMedal.remove();
         oceanHost.classList.remove('is-paused');
         oceanHost.prepend(replacement);
-        initOcean(score);
+        initOcean(score,proAwarded);
         replacement.focus({preventScroll:true});
       },{once:true});
       const ctx=overlay.getContext('2d');
@@ -972,9 +972,9 @@
       });
       canvas.parentElement.append(endlessBtn);
       // Pro Medal: awarded once per page session when the combo reaches x60.
-      let proAwarded=false;
+      let proAwarded=savedPro;
       const proMedal=document.createElement('div');
-      proMedal.className='pro-medal';proMedal.hidden=true;
+      proMedal.className='pro-medal';proMedal.hidden=!proAwarded;
       proMedal.setAttribute('role','status');
       proMedal.textContent='Pro Medal';
       canvas.parentElement.append(proMedal);
