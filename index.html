@@ -23,7 +23,7 @@
     :root{
       --paper:#f3f1ec;
       --ink:#111111;
-      --body:var(--body);
+      --body:#45433e;
       --muted:#6b6862;
       --line:#d8d4ca;
       --accent:#e8431c;
@@ -80,6 +80,8 @@
       position:sticky; top:0;
       background:var(--paper);
       z-index:10;
+      isolation:isolate;
+      will-change:transform;
     }
     .bar{
       display:flex; align-items:center; justify-content:space-between;
@@ -114,13 +116,10 @@
       transform-origin:0 50%; transform:scaleX(0);
     }
 
-    /* scroll reveal (added by script only when motion is allowed) */
-    .reveal{
-      opacity:0; transform:translateY(22px);
-      transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1);
+    @supports (animation-timeline:scroll(root)){
+      @keyframes page-progress{ from{transform:scaleX(0)} to{transform:scaleX(1)} }
+      .progress{ animation:page-progress linear both; animation-timeline:scroll(root); }
     }
-    .reveal.in{ opacity:1; transform:none; }
-
 
     /* hero entrance */
     @media (prefers-reduced-motion: no-preference){
@@ -129,7 +128,7 @@
         to{ opacity:1; transform:none; }
       }
       .eyebrow, h1, .role, .lead, .actions, .art{
-        animation:rise .9s cubic-bezier(.2,.7,.2,1) both;
+        animation:rise .9s cubic-bezier(.2,.7,.2,1) backwards;
       }
       .art{ animation-delay:.2s; }
       h1{ animation-delay:.1s; }
@@ -171,6 +170,9 @@
       padding-right:8px;
     }
     .track > .project:last-child{ border-bottom:1px solid var(--line); }
+    @media (min-width:901px){
+      .track > .project{ flex-basis:calc((100% - 24px) / 2); }
+    }
 
     /* skills <-> projects interaction */
     .skill-btn{
@@ -182,8 +184,8 @@
     .skill-btn.is-active{ color:var(--accent); border-bottom:1px solid var(--accent); }
     .skill-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
 
-    .project{ transition:opacity .6s ease, filter .3s, transform .8s cubic-bezier(.2,.7,.2,1); scroll-margin-top:96px; }
-    .project.is-dim{ opacity:.22; filter:grayscale(1); }
+    .project{ transition:opacity .25s ease; scroll-margin-top:96px; }
+    .project.is-dim{ opacity:.22; }
 
     .filter-bar{
       display:flex; flex-wrap:wrap; align-items:center; gap:12px;
@@ -216,7 +218,7 @@
     /* ---------- hero ---------- */
     .hero{
       display:grid;
-      grid-template-columns:1.1fr .9fr;
+      grid-template-columns:1fr 1.1fr;
       gap:40px;
       align-items:center;
       padding:72px 0 48px;
@@ -261,6 +263,7 @@
       color:var(--ink);
       transition:background .15s, color .15s;
     }
+    a:focus-visible, button:focus-visible{ outline:2px solid var(--accent); outline-offset:5px; }
     .btn:hover{ background:var(--ink); color:var(--paper); }
     .btn.solid{ background:var(--ink); color:var(--paper); }
     .btn.solid:hover{ background:var(--accent); border-color:var(--accent); }
@@ -268,12 +271,34 @@
     .art{
       position:relative;
       width:100%;
-      aspect-ratio:1 / 1;
-      background:var(--paper);
+      aspect-ratio:4 / 5;
+      background:radial-gradient(ellipse at 30% 20%, #668e93, #163e48 50%, #081e29);
+      box-shadow:0 24px 64px -32px #061d3860;
       border:1px solid var(--line);
       overflow:hidden;
     }
     .art canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+    .ocean-pause{ position:absolute;inset:0;display:grid;place-items:center;background:#e8431c;z-index:2; }
+    .ocean-pause[hidden]{display:none;}
+    .ocean-resume{cursor:pointer;border:2px solid #fff3e5;background:transparent;color:#fff3e5;padding:24px 44px;font:400 clamp(2rem,5vw,3.5rem) var(--serif);line-height:1;}
+    .ocean-resume:hover{background:#fff3e5;color:#b82b0b;}
+    .art.is-paused .ocean-hint{visibility:hidden;}
+    .score-counter{position:absolute;top:18px;right:18px;min-width:64px;padding:12px 18px;background:#ff6a24;color:#17120e;font:600 clamp(1.6rem,4vw,2.2rem)/1 var(--mono);text-align:center;border:2px solid #ffc491;box-shadow:0 4px 20px #0006;z-index:1;pointer-events:none;}
+    .score-counter[data-tier="1"]{background:#ffb13b;border-color:#fff1b8;box-shadow:0 0 18px #ffd36a99,0 4px 20px #0006;}
+    .score-counter[data-tier="1"]::before{content:"\2726  ";}
+    .score-counter[data-tier="2"]{border:2px solid #fff;box-shadow:0 0 26px #ffb14acc,0 4px 20px #0006;background:linear-gradient(120deg,#ffd36a,#ff8a3a,#ffd36a);background-size:200% 200%;}
+    .score-counter[data-tier="2"]::before{content:"\2726\2726  ";}
+    .score-counter[data-tier="3"]{border:2px solid #fff;color:#17120e;box-shadow:0 0 34px #ff7ad9aa,0 4px 20px #0006;background:linear-gradient(120deg,#ff5fd2,#ffd36a,#7cf7ff,#b388ff,#ff5fd2);background-size:300% 300%;}
+    .score-counter[data-tier="3"]::before{content:"\2726\2726\2726  ";}
+    .score-counter[data-tier="3"]::after{content:"  \2726\2726\2726";}
+    @media (prefers-reduced-motion: no-preference){
+      @keyframes scoreShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+      @keyframes scorePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+      .score-counter[data-tier="2"]{animation:scoreShine 2.4s linear infinite;}
+      .score-counter[data-tier="3"]{animation:scoreShine 1.6s linear infinite,scorePulse 1.2s ease-in-out infinite;}
+    }
+    .ocean-hint{ position:absolute; bottom:18px; left:20px; pointer-events:none; color:#fff; font: .65rem var(--mono); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 1px 8px #000; opacity:.8; }
+    .art:focus-within{ outline:2px solid var(--accent); outline-offset:5px; }
     .art-caption{
       position:absolute; left:12px; bottom:10px;
       font-family:var(--mono); font-size:.72rem; color:var(--muted);
@@ -447,6 +472,7 @@
     @media (max-width: 900px){
       .hero{ grid-template-columns:minmax(0,1fr); gap:32px; padding-top:48px; }
       .hero > *{ min-width:0; }
+      .art{ aspect-ratio: 6 / 5; }
       .art{ aspect-ratio:4 / 3; }
       .skills{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
       .skills > div:nth-child(3){ padding-left:0; border-left:none; }
@@ -508,8 +534,9 @@
         </div>
       </div>
 
-      <div class="art" aria-hidden="true">
-        <canvas id="op"></canvas>
+      <div class="art">
+        <canvas id="op" tabindex="0" role="img" aria-label="Interactive ocean. Move, drag or tap to create ripples. Click orange buoys to pop them. Press Enter or Space to pop a buoy." style="cursor:crosshair;touch-action:pan-y"></canvas>
+        <span class="ocean-hint" aria-hidden="true">Touch the water · pop the buoys</span>
       </div>
     </div>
 
@@ -764,7 +791,7 @@
   </main>
 
   <footer class="wrap">
-    <p class="oss-note">Outside work, in my free time, I contribute to open-source projects, mostly in C.</p>
+
     <span>© Giovanni Borrelli</span>
     <span>
             <a href="https://github.com/GiovanniBorrelli" target="_blank" rel="noopener">github</a> ·
@@ -773,309 +800,407 @@
   </footer>
 
   <script>
-    // Liquid ink: a real-time fluid simulation (stable fluids, WebGL2).
-    // The cursor stirs the fluid; the ink is carried, curls with vorticity, and fades.
-    // Falls back to plain paper if WebGL2 is missing or "reduce motion" is on.
-    (function () {
-      var canvas = document.getElementById('op');
-      if (!canvas) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
-      if (!gl || !gl.getExtension('EXT_color_buffer_float')) return;
-
-      var VEL = 128;        // velocity grid
-      var DYE = 512;        // ink grid
-      var PRESS = 20;       // pressure iterations per frame
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      var cssW = 1, cssH = 1;
-
-      var VS = '#version 300 es\n' +
-        'in vec2 aPos; out vec2 vUv;\n' +
-        'void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
-
-      var FS = {
-        splat: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uTarget; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius; uniform float uAspect;\n' +
-          'void main(){ vec2 d = vUv - uPoint; d.x *= uAspect; float f = exp(-dot(d, d) / uRadius); o = texture(uTarget, vUv) + uValue * f; }',
-        advect: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform sampler2D uSrc; uniform float uDissip; uniform float uSpeed;\n' +
-          'void main(){ vec2 c = vUv - uSpeed * texture(uVel, vUv).xy; o = uDissip * texture(uSrc, c); }',
-        curl: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform vec2 uTexel;\n' +
-          'void main(){\n' +
-          '  float L = texture(uVel, vUv - vec2(uTexel.x, 0.0)).y;\n' +
-          '  float R = texture(uVel, vUv + vec2(uTexel.x, 0.0)).y;\n' +
-          '  float B = texture(uVel, vUv - vec2(0.0, uTexel.y)).x;\n' +
-          '  float T = texture(uVel, vUv + vec2(0.0, uTexel.y)).x;\n' +
-          '  o = vec4(R - L - (T - B), 0.0, 0.0, 1.0);\n' +
-          '}',
-        vort: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform sampler2D uCurl; uniform vec2 uTexel; uniform float uEps; uniform float uDt;\n' +
-          'void main(){\n' +
-          '  float L = abs(texture(uCurl, vUv - vec2(uTexel.x, 0.0)).x);\n' +
-          '  float R = abs(texture(uCurl, vUv + vec2(uTexel.x, 0.0)).x);\n' +
-          '  float B = abs(texture(uCurl, vUv - vec2(0.0, uTexel.y)).x);\n' +
-          '  float T = abs(texture(uCurl, vUv + vec2(0.0, uTexel.y)).x);\n' +
-          '  float C = texture(uCurl, vUv).x;\n' +
-          '  vec2 n = vec2(R - L, T - B); n /= (length(n) + 1e-5);\n' +
-          '  vec2 f = uEps * vec2(n.y * C, -n.x * C);\n' +
-          '  o = vec4(texture(uVel, vUv).xy + f * uDt, 0.0, 1.0);\n' +
-          '}',
-        div: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform vec2 uTexel; uniform float uN;\n' +
-          'void main(){\n' +
-          '  float L = texture(uVel, vUv - vec2(uTexel.x, 0.0)).x;\n' +
-          '  float R = texture(uVel, vUv + vec2(uTexel.x, 0.0)).x;\n' +
-          '  float B = texture(uVel, vUv - vec2(0.0, uTexel.y)).y;\n' +
-          '  float T = texture(uVel, vUv + vec2(0.0, uTexel.y)).y;\n' +
-          '  o = vec4(0.5 * uN * ((R - L) + (T - B)), 0.0, 0.0, 1.0);\n' +
-          '}',
-        press: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uPress; uniform sampler2D uDiv; uniform vec2 uTexel;\n' +
-          'void main(){\n' +
-          '  float L = texture(uPress, vUv - vec2(uTexel.x, 0.0)).x;\n' +
-          '  float R = texture(uPress, vUv + vec2(uTexel.x, 0.0)).x;\n' +
-          '  float B = texture(uPress, vUv - vec2(0.0, uTexel.y)).x;\n' +
-          '  float T = texture(uPress, vUv + vec2(0.0, uTexel.y)).x;\n' +
-          '  float d = texture(uDiv, vUv).x;\n' +
-          '  o = vec4((L + R + B + T - d) * 0.25, 0.0, 0.0, 1.0);\n' +
-          '}',
-        grad: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uVel; uniform sampler2D uPress; uniform vec2 uTexel; uniform float uN;\n' +
-          'void main(){\n' +
-          '  float L = texture(uPress, vUv - vec2(uTexel.x, 0.0)).x;\n' +
-          '  float R = texture(uPress, vUv + vec2(uTexel.x, 0.0)).x;\n' +
-          '  float B = texture(uPress, vUv - vec2(0.0, uTexel.y)).x;\n' +
-          '  float T = texture(uPress, vUv + vec2(0.0, uTexel.y)).x;\n' +
-          '  vec2 v = texture(uVel, vUv).xy - 0.5 / uN * vec2(R - L, T - B);\n' +
-          '  float sp = length(v); if (sp > 0.03) v *= 0.03 / sp;\n' +
-          '  o = vec4(v, 0.0, 1.0);\n' +
-          '}',
-        show: '#version 300 es\nprecision highp float;\n' +
-          'in vec2 vUv; out vec4 o;\n' +
-          'uniform sampler2D uDye; uniform vec3 uInk; uniform vec3 uPaper;\n' +
-          'void main(){ float a = texture(uDye, vUv).a; float k = smoothstep(0.02, 0.6, a); o = vec4(mix(uPaper, uInk, k), 1.0); }'
-      };
-
-      function compile(type, src) {
-        var s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    // Directional ocean swells, surface normals and Fresnel reflections.
+    (function initOcean(savedScore=0) {
+      const canvas = document.getElementById('op');
+      const gl = canvas.getContext('webgl', {alpha:false, antialias:false});
+      if (!gl) return;
+      const lifecycle=new AbortController();
+      function listen(target,type,handler,options={}){
+        target.addEventListener(type,handler,{...options,signal:lifecycle.signal});
       }
-      function program(fsSrc) {
-        var vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-        if (!vs || !fs) return null;
-        var pr = gl.createProgram();
-        gl.attachShader(pr, vs); gl.attachShader(pr, fs);
-        gl.bindAttribLocation(pr, 0, 'aPos');
-        gl.linkProgram(pr);
-        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-        var u = {}, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
-        for (var i = 0; i < n; i++) {
-          var info = gl.getActiveUniform(pr, i);
-          u[info.name] = gl.getUniformLocation(pr, info.name);
+      let destroyed=false;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const vertex = 'attribute vec2 p; void main(){gl_Position=vec4(p,0.,1.);}';
+      const fragment = `precision highp float;
+      uniform vec2 resolution;
+      uniform float time;
+      uniform vec4 ripples[6];
+      // Broad swells for geometry, six layers of detail for reflections.
+      float swell(vec2 p) {
+        float h=0.; float amplitude=.20; float frequency=.85;
+        for(int i=0;i<3;i++) {
+          float fi=float(i);
+          vec2 d=vec2(cos(fi*2.399+.3),sin(fi*2.399+.3));
+          float phase=dot(p,d)*frequency-time*(.65+sqrt(frequency)*.55);
+          h+=amplitude*(sin(phase)+.22*sin(phase*2.));
+          p+=d*cos(phase)*amplitude*.35;
+          amplitude*=.53; frequency*=1.85;
         }
-        return { p: pr, u: u };
+        return h;
       }
-
-      var P = {};
-      for (var key in FS) { P[key] = program(FS[key]); if (!P[key]) return; }
-
-      var quad = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
-      function target(n) {
-        var tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, n, n, 0, gl.RGBA, gl.HALF_FLOAT, null);
-        var fb = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        gl.viewport(0, 0, n, n);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        return { tex: tex, fb: fb, n: n };
-      }
-      function pair(n) {
-        var a = target(n), b = target(n);
-        return { r: a, w: b, swap: function () { var t = this.r; this.r = this.w; this.w = t; } };
-      }
-
-      var vel = pair(VEL), press = pair(VEL), dye = pair(DYE);
-      var curl = target(VEL), div = target(VEL);
-
-      // Draw one pass into dst (null = the canvas), with a setup callback for uniforms and textures.
-      function run(prog, dst, setup) {
-        gl.useProgram(prog.p);
-        if (setup) setup(prog.u);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.fb : null);
-        var n = dst ? dst.n : 0;
-        gl.viewport(0, 0, dst ? n : canvas.width, dst ? n : canvas.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-      function bind(u, name, unit, t) {
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, t.tex);
-        gl.uniform1i(u[name], unit);
-      }
-
-      var colors = { ink: [0.07, 0.07, 0.07], paper: [0.95, 0.94, 0.92] };
-      function hex(v) {
-        var m = /^#([0-9a-f]{6})$/i.exec((v || '').trim());
-        if (!m) return null;
-        var n = parseInt(m[1], 16);
-        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-      }
-      function readColors() {
-        var cs = getComputedStyle(document.documentElement);
-        colors.ink = hex(cs.getPropertyValue('--ink')) || colors.ink;
-        colors.paper = hex(cs.getPropertyValue('--paper')) || colors.paper;
-      }
-      readColors();
-      document.addEventListener('themechange', readColors);
-
-      function resize() {
-        var r = canvas.getBoundingClientRect();
-        cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-        canvas.width = Math.round(cssW * dpr);
-        canvas.height = Math.round(cssH * dpr);
-      }
-
-      var pending = null, lastP = null;
-      function splat(x, y, dx, dy, dyeAmount) {
-        var aspect = cssW / cssH;
-        run(P.splat, vel.w, function (u) {
-          bind(u, 'uTarget', 0, vel.r);
-          gl.uniform2f(u.uPoint, x, y);
-          gl.uniform4f(u.uValue, dx, dy, 0, 0);
-          gl.uniform1f(u.uRadius, 0.0012);
-          gl.uniform1f(u.uAspect, aspect);
-        });
-        vel.swap();
-        run(P.splat, dye.w, function (u) {
-          bind(u, 'uTarget', 0, dye.r);
-          gl.uniform2f(u.uPoint, x, y);
-          gl.uniform4f(u.uValue, 0, 0, 0, dyeAmount);
-          gl.uniform1f(u.uRadius, 0.00045);
-          gl.uniform1f(u.uAspect, aspect);
-        });
-        dye.swap();
-      }
-
-      function step() {
-        var tv = 1 / VEL;
-        if (pending) {
-          splat(pending.x, pending.y, pending.dx * 0.9, pending.dy * 0.9, 0.12);
-          pending = null;
+      float sea(vec2 p) {
+        vec2 origin=p;
+        float h=0.; float amplitude=.20; float frequency=.85;
+        for(int i=0;i<6;i++) {
+          float fi=float(i);
+          vec2 d=vec2(cos(fi*2.399+.3),sin(fi*2.399+.3));
+          float phase=dot(p,d)*frequency-time*(.65+sqrt(frequency)*.55);
+          h+=amplitude*(sin(phase)+.22*sin(phase*2.));
+          p+=d*cos(phase)*amplitude*.35;
+          amplitude*=.53; frequency*=1.85;
         }
-        run(P.curl, curl, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          gl.uniform2f(u.uTexel, tv, tv);
-        });
-        run(P.vort, vel.w, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          bind(u, 'uCurl', 1, curl);
-          gl.uniform2f(u.uTexel, tv, tv);
-          gl.uniform1f(u.uEps, 0.15);
-          gl.uniform1f(u.uDt, 1.0);
-        });
-        vel.swap();
-        run(P.div, div, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          gl.uniform2f(u.uTexel, tv, tv);
-          gl.uniform1f(u.uN, VEL);
-        });
-        for (var i = 0; i < PRESS; i++) {
-          run(P.press, press.w, function (u) {
-            bind(u, 'uPress', 0, press.r);
-            bind(u, 'uDiv', 1, div);
-            gl.uniform2f(u.uTexel, tv, tv);
-          });
-          press.swap();
+        for(int j=0;j<6;j++){
+          vec4 r=ripples[j]; float age=time-r.z;
+          if(r.w<=0. || age>6.) continue;
+          float distanceToDrop=length(origin-r.xy);
+          float front=distanceToDrop-age*1.65;
+          float envelope=exp(-front*front*2.8)*exp(-age*.85);
+          h+=r.w*sin(front*11.)*envelope/(1.+distanceToDrop*.45);
         }
-        run(P.grad, vel.w, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          bind(u, 'uPress', 1, press.r);
-          gl.uniform2f(u.uTexel, tv, tv);
-          gl.uniform1f(u.uN, VEL);
-        });
-        vel.swap();
-        run(P.advect, vel.w, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          bind(u, 'uSrc', 1, vel.r);
-          gl.uniform1f(u.uDissip, 0.99);
-          gl.uniform1f(u.uSpeed, 0.6);
-        });
-        vel.swap();
-        run(P.advect, dye.w, function (u) {
-          bind(u, 'uVel', 0, vel.r);
-          bind(u, 'uSrc', 1, dye.r);
-          gl.uniform1f(u.uDissip, 0.985);
-          gl.uniform1f(u.uSpeed, 0.6);
-        });
-        dye.swap();
-        run(P.show, null, function (u) {
-          bind(u, 'uDye', 0, dye.r);
-          gl.uniform3fv(u.uInk, colors.ink);
-          gl.uniform3fv(u.uPaper, colors.paper);
-        });
+        return h;
       }
-
-      // Pointer: convert to uv space (y up) and record the motion for the next frame.
-      function uvOf(e) {
-        var r = canvas.getBoundingClientRect();
-        return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height };
+      void main(){
+        vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;
+        vec3 ro=vec3(0.,3.1,5.);
+        vec3 forward=normalize(vec3(0.,-2.65,-5.));
+        vec3 right=vec3(1.,0.,0.);
+        vec3 up=cross(right,forward);
+        vec3 rd=normalize(forward*1.65+uv.x*right+uv.y*up);
+        float t=-ro.y/rd.y;
+        for(int i=0;i<4;i++) { vec3 q=ro+rd*t; t+=(q.y-swell(q.xz))/(-rd.y)*.7; }
+        vec3 p=ro+rd*t;
+        float e=.014; float h=sea(p.xz);
+        vec3 n=normalize(vec3(h-sea(p.xz+vec2(e,0.)),e,h-sea(p.xz+vec2(0.,e))));
+        vec3 reflected=reflect(rd,n);
+        float fresnel=.04+.96*pow(1.-max(dot(n,-rd),0.),4.);
+        vec3 sky=mix(vec3(.32,.48,.55),vec3(.83,.88,.85),pow(max(0.,1.-reflected.y),3.));
+        vec3 sun=normalize(vec3(-.6,.85,-.7));
+        float glint=pow(max(dot(reflected,sun),0.),180.);
+        float sheen=pow(max(dot(reflected,sun),0.),12.);
+        vec3 water=mix(vec3(.018,.11,.14),vec3(.055,.29,.31),clamp(h*.8+.45,0.,1.));
+        water*=.7+.3*max(dot(n,sun),0.);
+        vec3 color=mix(water,sky,clamp(fresnel*.85+.13,0.,1.));
+        color+=vec3(1.,.87,.65)*(glint*.85+sheen*.12);
+        color=mix(color,vec3(.44,.59,.60),1.-exp(-t*.012));
+        color*=1.-.2*dot(uv,uv);
+        gl_FragColor=vec4(pow(color,vec3(.85)),1.);
+      }`;
+      function compile(type,source){
+        const s=gl.createShader(type); gl.shaderSource(s,source); gl.compileShader(s);
+        if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; } return s;
       }
-      var host = canvas.parentElement;
-      host.addEventListener('pointermove', function (e) {
-        var p = uvOf(e);
-        if (lastP) pending = { x: p.x, y: p.y, dx: p.x - lastP.x, dy: p.y - lastP.y };
-        else pending = { x: p.x, y: p.y, dx: 0, dy: 0 };
-        lastP = p;
+      const vs=compile(gl.VERTEX_SHADER,vertex), fs=compile(gl.FRAGMENT_SHADER,fragment);
+      if(!vs||!fs) return;
+      const program=gl.createProgram(); gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return;
+      gl.useProgram(program);
+      const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+      const position=gl.getAttribLocation(program,'p'); gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+      const size=gl.getUniformLocation(program,'resolution'), clock=gl.getUniformLocation(program,'time');
+      const rippleUniform=gl.getUniformLocation(program,'ripples[0]');
+      const drops=new Float32Array(24);
+      for(let i=0;i<6;i++) drops[i*4+2]=-100.;
+      let nextDrop=0, lastDrop=-1, pressed=false;
+      let visible=true, request=0, elapsed=0, previous=0;
+      let scrolling=false, scrollTimer=0, paused=false;
+      // A lightweight 2D layer shares the ocean's frame loop and resolution.
+      const overlay=document.createElement('canvas');
+      overlay.setAttribute('aria-hidden','true');
+      overlay.style.pointerEvents='none';
+      canvas.after(overlay);
+      const oceanHost=canvas.parentElement;
+      const parkedCanvases=document.createDocumentFragment();
+      const pausePanel=document.createElement('div');
+      pausePanel.className='ocean-pause';pausePanel.hidden=true;
+      const resumeButton=document.createElement('button');
+      resumeButton.type='button';resumeButton.className='ocean-resume';resumeButton.textContent='Resume';
+      resumeButton.setAttribute('aria-label','Resume interactive ocean');
+      pausePanel.append(resumeButton);oceanHost.append(pausePanel);
+      resumeButton.addEventListener('click',()=>{
+        const replacement=canvas.cloneNode(false);
+        pausePanel.remove();counter.remove();
+        oceanHost.classList.remove('is-paused');
+        oceanHost.prepend(replacement);
+        initOcean(score);
+        replacement.focus({preventScroll:true});
+      },{once:true});
+      const ctx=overlay.getContext('2d');
+      const RESPAWN_MIN=.8, RESPAWN_MAX=1.6;        // seconds before a popped buoy returns
+      const GIANT_EVERY=[9,16], GIANT_LIFETIME=5;   // seconds between giant spawns; how long it stays
+      const GIANT_SCALE=2.1;                        // giant radius relative to a normal buoy
+      const COMBO_WINDOW=2;                         // pops this close (seconds) keep a streak alive
+      const COMBO_MAX=25;                           // the multiplier grows by one per pop, up to this
+      const COMBO_BONUS={3:2,5:3,8:5};              // fixed bonus when a streak reaches these lengths
+      const buoys=[{x:.23,y:.36},{x:.72,y:.47},{x:.42,y:.65},{x:.78,y:.81}].map((b,i)=>({...b,id:i,ready:0}));
+      const giant={x:.5,y:.6,id:9,giant:true,active:false,ready:0,points:3,dieAt:0};
+      buoys.push(giant);
+      let nextGiantAt=-1, streakCount=0, streakUntil=-1, streakMult=1, popups=[], ripples=[], banner=null;
+      let shownMult=1, wobbleT=0, lastEaseMs=0, lastEaseE=0; // eased multiplier and continuous wobble phase
+      let particles=[];
+      let score=savedScore;
+      const counter=document.createElement('span');
+      counter.hidden=score===0;
+      counter.textContent=String(score);
+      counter.setAttribute('aria-label',score+' points');
+      counter.setAttribute('role','status');
+      counter.setAttribute('aria-live','polite');
+      counter.className='score-counter';
+      counter.dataset.tier=String(score>=1000?3:score>=500?2:score>=100?1:0);
+      canvas.parentElement.append(counter);
+      // Game timers use real time when reduced motion is on, because the animation clock stops then.
+      function gameTime(){return motion.matches?performance.now()/1000:elapsed;}
+      // Multiplier of the live streak (1 once the streak has timed out).
+      function currentMult(){return gameTime()<=streakUntil?streakMult:1;}
+      // Between x10 and x20 the wobble gets faster and wider. Everything reads eased values,
+      // so a pop that changes the multiplier never makes the buoys jump.
+      function buoyPosition(b){
+        const boost=Math.min(1,Math.max(0,(shownMult-10)/15));
+        const bob=b.giant?.6:1, space=1+2*boost;
+        const shrink=Math.max(.72,1-(shownMult-1)*.03), s=(b.giant?GIANT_SCALE:1)*shrink;
+        return {x:(b.x+Math.sin(wobbleT*.45*bob+b.id*2)*.025*space)*renderWidth,
+          y:(b.y+Math.sin(wobbleT*1.3*bob+b.id*2)*.012*space)*renderHeight,
+          r:Math.max(10,renderWidth*(.025+b.y*.018))*s};
+      }
+      // Counter tiers: 100, 500 and 1000 points each change its look.
+      function setTier(){
+        const t=String(score>=1000?3:score>=500?2:score>=100?1:0);
+        if(counter.dataset.tier===t)return;
+        counter.dataset.tier=t;
+        if(t!=='0'&&!motion.matches)counter.animate([{transform:'scale(1.35) rotate(-3deg)'},{transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.2,.9,.3,1.3)'});
+      }
+      // Move a buoy to a spot away from the other buoys.
+      function relocate(b){
+        const others=buoys.filter(o=>o!==b&&(!o.giant||o.active));
+        let best=null,bestGap=-1;
+        for(let i=0;i<30;i++){
+          const x=.12+Math.random()*.76, y=.34+Math.random()*.5;
+          const gap=others.length?Math.min(...others.map(o=>Math.hypot(o.x-x,o.y-y))):1;
+          if(gap>.2){best={x,y};break;}
+          if(gap>bestGap){bestGap=gap;best={x,y};}
+        }
+        b.x=best.x;b.y=best.y;
+      }
+      function popBuoy(clientX,clientY,keyboard=false){
+        if(!ctx)return false;
+        const now=gameTime();
+        const rect=canvas.getBoundingClientRect();
+        const x=(clientX-rect.left)/rect.width*renderWidth;
+        const y=(clientY-rect.top)/rect.height*renderHeight;
+        const hits=buoy=>{
+          if(buoy.giant?!buoy.active:buoy.ready>now)return false;
+          const p=buoyPosition(buoy);
+          return keyboard||Math.hypot(x-p.x,y-p.y)<p.r+10;
+        };
+        // The giant is the prize: it wins when it overlaps, and the keyboard picks it first too.
+        const b=buoys.filter(hits).sort((a,c)=>(c.giant?1:0)-(a.giant?1:0))[0];
+        if(!b)return false;
+        const p=buoyPosition(b);
+        // Combo: pops close together build a streak. Multiplier = streak length (max 25); fixed bonus at 3, 5, 8.
+        streakCount=now<=streakUntil?streakCount+1:1;
+        streakUntil=now+COMBO_WINDOW;
+        const mult=Math.min(COMBO_MAX,streakCount);
+        streakMult=mult;
+        const fixed=COMBO_BONUS[streakCount]||0;
+        const base=b.giant?3:1;
+        const points=base*mult+fixed;
+        if(b.giant){
+          b.active=false;
+          nextGiantAt=now+GIANT_EVERY[0]+Math.random()*(GIANT_EVERY[1]-GIANT_EVERY[0]);
+        }else{
+          b.ready=now+RESPAWN_MIN+Math.random()*(RESPAWN_MAX-RESPAWN_MIN);
+          relocate(b);
+        }
+        score+=points;
+        counter.textContent=String(score);
+        counter.setAttribute('aria-label',score+' points');
+        counter.hidden=false;
+        setTier();
+        if(!motion.matches)counter.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260});
+        popups.push({x:p.x/renderWidth,y:p.y/renderHeight,born:now,text:'+'+points,big:!!b.giant});
+        if(streakCount%5===0||fixed)banner={text:'COMBO ×'+mult+(fixed?'  +'+fixed:''),born:now};
+        if(!motion.matches)for(let i=0;i<16;i++){
+          const angle=i/16*Math.PI*2, speed=p.r*(2+Math.random()*3);
+          particles.push({x:p.x/renderWidth,y:p.y/renderHeight,vx:Math.cos(angle)*speed/renderWidth,
+            vy:(Math.sin(angle)*speed-p.r*2)/renderHeight,born:elapsed,r:2+Math.random()*2});
+        }
+        disturb(rect.left+p.x/renderWidth*rect.width,rect.top+p.y/renderHeight*rect.height,.4);
+        return true;
+      }
+      // The giant appears at random, lives a few seconds, and sinks if not popped.
+      function tick(){
+        const now=gameTime();
+        const nowMs=performance.now(), dtReal=Math.min(.1,Math.max(0,(nowMs-lastEaseMs)/1000)); lastEaseMs=nowMs;
+        const dtE=Math.min(.1,Math.max(0,elapsed-lastEaseE)); lastEaseE=elapsed;
+        shownMult+=(currentMult()-shownMult)*(1-Math.exp(-dtReal*6));
+        wobbleT+=dtE*(1+4*Math.min(1,Math.max(0,(shownMult-10)/15)));
+        if(nextGiantAt<0)nextGiantAt=now+GIANT_EVERY[0]+Math.random()*(GIANT_EVERY[1]-GIANT_EVERY[0]);
+        const screen=b=>{
+          const p=buoyPosition(b), rect=canvas.getBoundingClientRect();
+          return [rect.left+p.x/renderWidth*rect.width,rect.top+p.y/renderHeight*rect.height];
+        };
+        if(!giant.active&&now>=nextGiantAt){
+          relocate(giant);
+          giant.active=true;
+          giant.points=3;
+          giant.dieAt=now+GIANT_LIFETIME;
+          ripples.push([...screen(giant),.6]); // arrival ripple
+        }
+        if(giant.active&&now>=giant.dieAt){
+          giant.active=false;
+          ripples.push([...screen(giant),.3]); // sinking ripple
+          nextGiantAt=now+GIANT_EVERY[0]+Math.random()*(GIANT_EVERY[1]-GIANT_EVERY[0]);
+        }
+      }
+      // Ripples queued during a frame are applied after the frame is scheduled, so disturb() cannot start a second loop.
+      function flushRipples(){const q=ripples;ripples=[];q.forEach(r=>disturb(r[0],r[1],r[2]));}
+      function drawBuoys(){
+        if(!ctx)return;
+        if(overlay.width!==renderWidth||overlay.height!==renderHeight){overlay.width=renderWidth;overlay.height=renderHeight;}
+        ctx.clearRect(0,0,renderWidth,renderHeight);
+        const now=gameTime();
+        buoys.forEach(b=>{
+          if(b.giant){
+            if(!b.active)return;
+            // blink during its last second, so it reads as leaving
+            if(b.dieAt-now<1&&Math.floor(now*8)%2===0)return;
+          }else if(b.ready>now)return;
+          const p=buoyPosition(b), r=p.r;
+          ctx.fillStyle='rgba(0,12,16,.3)';ctx.beginPath();ctx.ellipse(p.x+r*.25,p.y+r*.95,r*1.45,r*.35,0,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='rgba(190,226,218,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x,p.y+r*.9,r*1.8,r*.48,0,0,Math.PI*2);ctx.stroke();
+          if(b.giant){
+            const pulse=(Math.sin(now*6)+1)/2;
+            ctx.strokeStyle='rgba(255,90,60,'+(.35+.35*pulse).toFixed(3)+')';ctx.lineWidth=2;
+            ctx.beginPath();ctx.arc(p.x,p.y,r*(1.35+.12*pulse),0,Math.PI*2);ctx.stroke();
+          }
+          const g=ctx.createRadialGradient(p.x-r*.35,p.y-r*.4,r*.05,p.x,p.y,r);
+          if(b.giant){g.addColorStop(0,'#ffb496');g.addColorStop(.3,'#ff5a3c');g.addColorStop(.72,'#e0301a');g.addColorStop(1,'#8f1608');}
+          else{g.addColorStop(0,'#ffdb8b');g.addColorStop(.3,'#ff942b');g.addColorStop(.72,'#f15a0b');g.addColorStop(1,'#9c2c08');}
+          ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='rgba(255,240,206,.7)';ctx.lineWidth=r*.22;ctx.beginPath();ctx.arc(p.x,p.y,r*.65,.2,2.8);ctx.stroke();
+        });
+        particles=particles.filter(p=>elapsed-p.born<.85);
+        particles.forEach(p=>{
+          const age=elapsed-p.born;
+          ctx.globalAlpha=1-age/.85;ctx.fillStyle='#ff8a28';
+          ctx.beginPath();ctx.arc((p.x+p.vx*age)*renderWidth,(p.y+p.vy*age+.24*age*age)*renderHeight,p.r*(1-age*.6),0,Math.PI*2);ctx.fill();
+        });
+        // +N popups rise and fade
+        popups=popups.filter(q=>now-q.born<.9);
+        ctx.textAlign='center';
+        popups.forEach(q=>{
+          const age=now-q.born, px=q.x*renderWidth, py=q.y*renderHeight-age*renderHeight*.12-10;
+          ctx.globalAlpha=1-age/.9;
+          ctx.font=(q.big?'800 ':'700 ')+Math.round(renderHeight*(q.big?.085:.055))+'px monospace';
+          ctx.fillStyle=q.big?'#ff4a2a':'#ffe2b8';
+          ctx.fillText(q.text,px,py);
+        });
+        if(banner&&now-banner.born<1.1){
+          const age=now-banner.born;
+          ctx.globalAlpha=Math.min(1,(1.1-age)*3);
+          ctx.textAlign='center';
+          ctx.font='800 '+Math.round(renderHeight*.07)+'px monospace';
+          ctx.fillStyle='#ffc27a';
+          ctx.fillText(banner.text,renderWidth/2,renderHeight*.22-age*renderHeight*.03);
+        }
+        ctx.textAlign='start';
+        ctx.globalAlpha=1;
+      }
+      const frameInterval=1000/30;
+      let renderWidth=1, renderHeight=1;
+      function resizeOcean(){
+        const rect=oceanHost.getBoundingClientRect();
+        const ratio=Math.min(devicePixelRatio||1,.9,Math.sqrt(300000/Math.max(1,rect.width*rect.height)));
+        renderWidth=Math.max(1,Math.round(rect.width*ratio));
+        renderHeight=Math.max(1,Math.round(rect.height*ratio));
+        refresh();
+      }
+      function disturb(clientX,clientY,strength){
+        const rect=canvas.getBoundingClientRect();
+        const x=(clientX-rect.left-rect.width*.5)/rect.height;
+        const y=(rect.height*.5-(clientY-rect.top))/rect.height;
+        // Invert the shader camera onto the water plane.
+        const length=Math.hypot(2.65,5), fy=-2.65/length, fz=-5/length;
+        const dy=fy*1.65-y*fz, dz=fz*1.65+y*fy, distance=-3.1/dy;
+        const offset=nextDrop*4;
+        drops.set([x*distance,5+dz*distance,elapsed+8-(motion.matches?.18:0),strength],offset);
+        nextDrop=(nextDrop+1)%6; lastDrop=performance.now();
+        if(!request) refresh();
+      }
+      listen(canvas,'pointerdown',event=>{
+        pressed=true;
+        if(event.pointerType==='mouse') canvas.setPointerCapture(event.pointerId);
+        if(!popBuoy(event.clientX,event.clientY))disturb(event.clientX,event.clientY,.24);
       });
-      host.addEventListener('pointerleave', function () { lastP = null; });
-
-      // Run only while visible and the tab is active.
-      var running = false, inView = true;
-      function frame() {
-        if (!running) return;
-        step();
-        requestAnimationFrame(frame);
+      listen(canvas,'pointermove',event=>{
+        if(performance.now()-lastDrop<(pressed?85:150)) return;
+        disturb(event.clientX,event.clientY,pressed?.19:.085);
+      });
+      function release(){pressed=false;}
+      listen(canvas,'pointerup',release);
+      listen(canvas,'pointercancel',release);
+      listen(canvas,'lostpointercapture',release);
+      listen(canvas,'pointerleave',release);
+      listen(canvas,'keydown',event=>{
+        if(event.key!=='Enter'&&event.key!==' ') return;
+        event.preventDefault();
+        const rect=canvas.getBoundingClientRect();
+        if(!popBuoy(0,0,true))disturb(rect.left+rect.width*.5,rect.top+rect.height*.55,.28);
+      });
+      function draw(now){
+        request=0;
+        if(destroyed||paused||!visible||document.hidden||scrolling){previous=0;return;}
+        if(previous && now-previous<frameInterval-.5 && !motion.matches){
+          request=requestAnimationFrame(draw); return;
+        }
+        if(previous && !motion.matches) elapsed+=Math.min((now-previous)/1000,.1);
+        previous=now;
+        const w=renderWidth, h=renderHeight;
+        if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+        gl.uniform2f(size,w,h); gl.uniform1f(clock,elapsed+8.); gl.uniform4fv(rippleUniform,drops); gl.drawArrays(gl.TRIANGLES,0,6);
+        tick();
+        drawBuoys();
+        if(!paused&&visible&&!document.hidden&&!scrolling&&!motion.matches) request=requestAnimationFrame(draw);
+        flushRipples();
       }
-      function refresh() {
-        var should = inView && !document.hidden;
-        if (should && !running) { running = true; requestAnimationFrame(frame); }
-        if (!should) running = false;
+      function refresh(){cancelAnimationFrame(request); previous=0;request=0;if(!destroyed&&!paused&&visible&&!document.hidden&&!scrolling) request=requestAnimationFrame(draw);}
+      listen(window,'scroll',()=>{
+        if(paused||!visible)return;
+        scrolling=true;
+        cancelAnimationFrame(request);request=0;previous=0;
+        clearTimeout(scrollTimer);
+        scrollTimer=setTimeout(()=>{scrolling=false;refresh();},140);
+      },{passive:true});
+      function setOceanVisible(nextVisible){
+        visible=nextVisible;
+        clearTimeout(scrollTimer);scrolling=false;
+        cancelAnimationFrame(request);request=0;previous=0;
+        if(!visible){
+          paused=true;pressed=false;
+          pausePanel.hidden=false;
+          oceanHost.classList.add('is-paused');
+          counter.style.visibility='hidden';
+          // Remove both live surfaces from Chrome's compositor and release backbuffers.
+          parkedCanvases.append(canvas,overlay);
+          canvas.width=canvas.height=1;
+          overlay.width=overlay.height=1;
+          destroyed=true;
+          lifecycle.abort();
+          visibilityObserver.disconnect();
+          sizeObserver.disconnect();
+          particles=[];
+          gl.deleteBuffer(buffer);
+          gl.deleteProgram(program);
+          gl.deleteShader(vs);gl.deleteShader(fs);
+          const contextControl=gl.getExtension('WEBGL_lose_context');
+          if(contextControl)contextControl.loseContext();
+          else gl.flush();
+          return;
+        }
+        if(paused)return;
+        oceanHost.prepend(canvas,overlay);
+        resizeOcean();
       }
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (es) { inView = es[0].isIntersecting; refresh(); }).observe(canvas);
-      }
-      document.addEventListener('visibilitychange', refresh);
-      window.addEventListener('resize', resize);
-      resize();
-
-      // A few drops of ink on load, so the field is alive before the first move.
-      // They get their own, stronger ink amount (pointer trails use a lighter one).
-      for (var s = 0; s < 5; s++) {
-        splat(0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6,
-              (Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.02, 0.9);
-        step();
-      }
+      const visibilityObserver=new IntersectionObserver(entries=>{
+        setOceanVisible(entries[0].isIntersecting);
+      });
+      visibilityObserver.observe(oceanHost);
+      listen(document,'visibilitychange',refresh);
+      listen(motion,'change',refresh);
+      const sizeObserver=new ResizeObserver(resizeOcean);
+      sizeObserver.observe(oceanHost);
+      listen(canvas,'webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(request);});
       refresh();
     })();
   </script>
@@ -1159,9 +1284,7 @@
         var y = rect.top + window.scrollY;
         if (centre) y -= (window.innerHeight - rect.height) / 2;
         y = Math.max(0, y);
-        if (window.__lenis) {
-          window.__lenis.scrollTo(y, { duration: SKILL_SCROLL_MS / 1000 });
-        } else {
+        {
           animateTo(window.scrollY, y, SKILL_SCROLL_MS, function (v) {
             window.scrollTo({ left: 0, top: v, behavior: 'instant' });
           });
@@ -1232,47 +1355,30 @@
     })();
   </script>
   <script>
-    // Motion: scroll progress bar and reveal-on-scroll. Both respect "reduce motion".
+    // Scroll progress; content is visible immediately, without entrance transitions.
     (function () {
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (!reduce && 'IntersectionObserver' in window) {
-        var targets = document.querySelectorAll(
-          '.label, .about, .role-entry, .skills, .project, .facts > div, .edu, .lang, .oss-note'
-        );
-        targets.forEach(function (el) { el.classList.add('reveal'); });
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (e) {
-            if (e.isIntersecting) {
-              e.target.classList.add('in');
-              io.unobserve(e.target);
-            }
-          });
-        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-        targets.forEach(function (el) { io.observe(el); });
-      }
-
+      if(CSS.supports('animation-timeline:scroll(root)'))return;
       var bar = document.getElementById('progress');
-      function onScroll() {
-        var max = document.documentElement.scrollHeight - window.innerHeight;
-        var p = max > 0 ? window.scrollY / max : 0;
+      var progressPending=false;
+      var maxScroll=0;
+      function measureProgress(){maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);onScroll();}
+      new ResizeObserver(measureProgress).observe(document.body);
+      window.addEventListener('resize',measureProgress,{passive:true});
+      function paintProgress() {
+        progressPending=false;
+        var p = maxScroll > 0 ? window.scrollY / maxScroll : 0;
         bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+      function onScroll(){
+        if(progressPending)return;
+        progressPending=true;
+        requestAnimationFrame(paintProgress);
       }
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
     })();
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.27/dist/lenis.min.js"></script>
   <script>
-    // Smooth scroll (Lenis), skipped when the visitor prefers reduced motion.
-    (function () {
-      if (!window.Lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var lenis = new Lenis({ duration: 1.1, smoothWheel: true, anchors: true });
-      window.__lenis = lenis;
-      function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
-      requestAnimationFrame(raf);
-    })();
-
     // Projects carousel: arrows, keyboard, drag, and a counter.
     (function () {
       var track = document.getElementById('track');
