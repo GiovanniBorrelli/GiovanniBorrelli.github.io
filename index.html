@@ -297,6 +297,11 @@
       .score-counter[data-tier="2"]{animation:scoreShine 2.4s linear infinite;}
       .score-counter[data-tier="3"]{animation:scoreShine 1.6s linear infinite,scorePulse 1.2s ease-in-out infinite;}
     }
+    .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:transparent;border:1px solid #ffc491;color:#ffc491;font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer;}
+    .endless-btn:hover{background:#ffc49122;}
+    .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#ff6a24;}
+    .endless-btn[hidden]{display:none;}
+    .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
     .ocean-hint{ position:absolute; bottom:18px; left:20px; pointer-events:none; color:#fff; font: .65rem var(--mono); letter-spacing:.1em; text-transform:uppercase; text-shadow:0 1px 8px #000; opacity:.8; }
     .art:focus-within{ outline:2px solid var(--accent); outline-offset:5px; }
     .art-caption{
@@ -910,7 +915,7 @@
       pausePanel.append(resumeButton);oceanHost.append(pausePanel);
       resumeButton.addEventListener('click',()=>{
         const replacement=canvas.cloneNode(false);
-        pausePanel.remove();counter.remove();
+        pausePanel.remove();counter.remove();endlessBtn.remove();
         oceanHost.classList.remove('is-paused');
         oceanHost.prepend(replacement);
         initOcean(score);
@@ -939,6 +944,19 @@
       counter.className='score-counter';
       counter.dataset.tier=String(score>=1000?3:score>=500?2:score>=100?1:0);
       canvas.parentElement.append(counter);
+      // Endless mode: off by default, and the button only appears after 1000 points.
+      let endless=false;
+      const endlessBtn=document.createElement('button');
+      endlessBtn.type='button';endlessBtn.className='endless-btn';
+      endlessBtn.setAttribute('aria-pressed','false');
+      endlessBtn.textContent='Endless: off';
+      endlessBtn.hidden=score<1000;
+      endlessBtn.addEventListener('click',()=>{
+        endless=!endless;
+        endlessBtn.setAttribute('aria-pressed',String(endless));
+        endlessBtn.textContent='Endless: '+(endless?'on':'off');
+      });
+      canvas.parentElement.append(endlessBtn);
       // Game timers use real time when reduced motion is on, because the animation clock stops then.
       function gameTime(){return motion.matches?performance.now()/1000:elapsed;}
       // Multiplier of the live streak (1 once the streak has timed out).
@@ -990,7 +1008,7 @@
         // Combo: pops close together build a streak. Multiplier = streak length (max 25); fixed bonus at 3, 5, 8.
         streakCount=now<=streakUntil?streakCount+1:1;
         streakUntil=now+COMBO_WINDOW;
-        const mult=Math.min(COMBO_MAX,streakCount);
+        const mult=Math.min(endless?100:COMBO_MAX,streakCount);
         streakMult=mult;
         const fixed=COMBO_BONUS[streakCount]||0;
         const base=b.giant?3:1;
@@ -1006,6 +1024,7 @@
         counter.textContent=String(score);
         counter.setAttribute('aria-label',score+' points');
         counter.hidden=false;
+        endlessBtn.hidden=score<1000;
         setTier();
         if(!motion.matches)counter.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260});
         popups.push({x:p.x/renderWidth,y:p.y/renderHeight,born:now,text:'+'+points,big:!!b.giant});
@@ -1171,6 +1190,7 @@
           pausePanel.hidden=false;
           oceanHost.classList.add('is-paused');
           counter.style.visibility='hidden';
+          endlessBtn.style.visibility='hidden';
           // Remove both live surfaces from Chrome's compositor and release backbuffers.
           parkedCanvases.append(canvas,overlay);
           canvas.width=canvas.height=1;
