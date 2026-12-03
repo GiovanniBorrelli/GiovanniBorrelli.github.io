@@ -297,7 +297,15 @@
       .score-counter[data-tier="2"]{animation:scoreShine 2.4s linear infinite;}
       .score-counter[data-tier="3"]{animation:scoreShine 1.6s linear infinite,scorePulse 1.2s ease-in-out infinite;}
     }
-    .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:transparent;border:1px solid #ffc491;color:#ffc491;font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;cursor:pointer;}
+    .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:#17120e88;border:2px solid #ffc491;color:#ffe2b8;font:600 .85rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;cursor:pointer;box-shadow:0 4px 18px #0008;}
+    .endless-btn:hover{background:#ff6a2466;border-color:#fff1b8;}
+    .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#fff1b8;}
+    .endless-btn[hidden]{display:none;}
+    .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+    @media (prefers-reduced-motion: no-preference){
+      @keyframes endlessPulse{0%,100%{box-shadow:0 0 0 0 #ff6a24aa}50%{box-shadow:0 0 0 12px #ff6a2400}}
+      .endless-btn[data-is-new]{animation:endlessPulse 1s ease-in-out 0s 5;}
+    }
     .endless-btn:hover{background:#ffc49122;}
     .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#ff6a24;}
     .endless-btn[hidden]{display:none;}
@@ -964,13 +972,16 @@
       // Between x10 and x20 the wobble gets faster and wider. Everything reads eased values,
       // so a pop that changes the multiplier never makes the buoys jump.
       function buoyPosition(b){
-        const boost=Math.min(1,Math.max(0,(shownMult-10)/15));
-        const bob=b.giant?.6:1, space=1+2*boost;
+        const bob=b.giant?.6:1, space=wobbleSpace(shownMult);
         const shrink=Math.max(.72,1-(shownMult-1)*.03), s=(b.giant?GIANT_SCALE:1)*shrink;
         return {x:(b.x+Math.sin(wobbleT*.45*bob+b.id*2)*.025*space)*renderWidth,
           y:(b.y+Math.sin(wobbleT*1.3*bob+b.id*2)*.012*space)*renderHeight,
           r:Math.max(10,renderWidth*(.025+b.y*.018))*s};
       }
+      // Wobble speed: x1 up to x10, about x5 at x25, then keeps rising slowly up to x100.
+      function wobbleSpeed(m){return 1+4*Math.min(1,Math.max(0,(m-10)/15))+0.12*Math.max(0,m-25);}
+      // Wobble width: x1 up to x10, about x3 at x25, then keeps widening.
+      function wobbleSpace(m){return 1+2*Math.min(1,Math.max(0,(m-10)/15))+0.015*Math.max(0,m-25);}
       // Counter tiers: 100, 500 and 1000 points each change its look.
       function setTier(){
         const t=String(score>=1000?3:score>=500?2:score>=100?1:0);
@@ -1024,7 +1035,11 @@
         counter.textContent=String(score);
         counter.setAttribute('aria-label',score+' points');
         counter.hidden=false;
-        endlessBtn.hidden=score<1000;
+        if(score>=1000&&endlessBtn.hidden){
+          endlessBtn.hidden=false;
+          endlessBtn.dataset.isNew='1';
+          setTimeout(()=>{delete endlessBtn.dataset.isNew;},5000);
+        }
         setTier();
         if(!motion.matches)counter.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260});
         popups.push({x:p.x/renderWidth,y:p.y/renderHeight,born:now,text:'+'+points,big:!!b.giant});
@@ -1043,7 +1058,7 @@
         const nowMs=performance.now(), dtReal=Math.min(.1,Math.max(0,(nowMs-lastEaseMs)/1000)); lastEaseMs=nowMs;
         const dtE=Math.min(.1,Math.max(0,elapsed-lastEaseE)); lastEaseE=elapsed;
         shownMult+=(currentMult()-shownMult)*(1-Math.exp(-dtReal*6));
-        wobbleT+=dtE*(1+4*Math.min(1,Math.max(0,(shownMult-10)/15)));
+        wobbleT+=dtE*wobbleSpeed(shownMult);
         if(nextGiantAt<0)nextGiantAt=now+GIANT_EVERY[0]+Math.random()*(GIANT_EVERY[1]-GIANT_EVERY[0]);
         const screen=b=>{
           const p=buoyPosition(b), rect=canvas.getBoundingClientRect();
