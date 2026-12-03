@@ -297,19 +297,15 @@
       .score-counter[data-tier="2"]{animation:scoreShine 2.4s linear infinite;}
       .score-counter[data-tier="3"]{animation:scoreShine 1.6s linear infinite,scorePulse 1.2s ease-in-out infinite;}
     }
-    .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:#17120e88;border:2px solid #ffc491;color:#ffe2b8;font:600 .85rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;cursor:pointer;box-shadow:0 4px 18px #0008;}
+    .endless-btn{position:absolute;top:18px;left:18px;z-index:1;background:#17120e88;border:2px solid #ffc491;color:#ffe2b8;font:600 .85rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;cursor:pointer;box-shadow:0 4px 18px #0008;transition:background-color .35s ease,color .35s ease,border-color .35s ease;}
     .endless-btn:hover{background:#ff6a2466;border-color:#fff1b8;}
     .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#fff1b8;}
     .endless-btn[hidden]{display:none;}
     .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
     @media (prefers-reduced-motion: no-preference){
-      @keyframes endlessPulse{0%,100%{box-shadow:0 0 0 0 #ff6a24aa}50%{box-shadow:0 0 0 12px #ff6a2400}}
+      @keyframes endlessPulse{0%,100%{box-shadow:0 0 0 0 #ff6a2400}50%{box-shadow:0 0 0 12px #ff6a24aa}}
       .endless-btn[data-is-new]{animation:endlessPulse 1s ease-in-out 0s 5;}
     }
-    .endless-btn:hover{background:#ffc49122;}
-    .endless-btn[aria-pressed="true"]{background:#ff6a24;color:#17120e;border-color:#ff6a24;}
-    .endless-btn[hidden]{display:none;}
-    .endless-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
     .pro-medal{position:absolute;right:18px;bottom:18px;z-index:1;pointer-events:none;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#fff1b8,#f5b642 45%,#b8741a);color:#3a2305;font:800 .9rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;border:3px double #fff1b8;box-shadow:0 0 24px #ffc74acc,0 6px 18px #0009;transform:rotate(-6deg);}
     .pro-medal[hidden]{display:none;}
     @media (prefers-reduced-motion: no-preference){
