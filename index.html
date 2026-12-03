@@ -1032,7 +1032,9 @@
         if(!proAwarded&&mult>=50){proAwarded=true;proMedal.hidden=false;}
         const fixed=COMBO_BONUS[streakCount]||0;
         const base=b.giant?3:1;
-        const points=base*mult+fixed;
+        // Past x50, each pop is also multiplied by (multiplier - 49).
+        const extra=mult>50?mult-49:1;
+        const points=base*mult*extra+fixed;
         if(b.giant){
           b.active=false;
           nextGiantAt=now+GIANT_EVERY[0]+Math.random()*(GIANT_EVERY[1]-GIANT_EVERY[0]);
